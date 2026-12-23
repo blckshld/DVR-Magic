@@ -1,113 +1,116 @@
 # DVR Magic
 
-Pembersih rekaman DVR / goggles FPV untuk Windows: denoise, perbaiki frame rusak,
-upscale, sampai frame generation 60 fps. Semuanya diproses lokal di PC — tidak ada
-data yang dikirim keluar.
+**English** | [Bahasa Indonesia](README.id.md)
 
-Dibuat untuk rekaman analog yang buram, bergaris, ada dropout, atau goyang.
+A restoration tool for DVR and FPV goggle recordings on Windows: denoise, repair broken
+frames, upscale, all the way to 60 fps frame generation. Everything runs locally on your
+PC — no data leaves the machine.
 
-## Unduh installer
+Built for analog footage that is blurry, streaky, full of dropouts, or shaky.
+
+## Download the installer
 
 - Windows 10 1903+ / Windows 11, 64-bit.
-- [Rilis terbaru](https://github.com/blckshld/DVR-Magic/releases/latest) — `DVRMagic-Setup-<versi>.exe`.
-- GPU NVIDIA: setelah aplikasi terpasang, aplikasi menawarkan tombol **Unduh & Pasang CUDA Pack**
-  (~1,2 GB, sekali saja, dari host rilis `cuda-pack-v1`) — unduh, verifikasi SHA-256, dan pasang
-  otomatis. Kalau mau manual, unduh [CUDA Pack](https://github.com/blckshld/DVR-Magic/releases/tag/cuda-pack-v1)
-  lalu pilih berkas zip lewat tombol "Sudah punya file .zip? Pilih di sini…".
-- GPU AMD / Intel: tidak perlu pack — dukungan DirectML sudah ada di dalam installer sejak 1.1.9.
+- [Latest release](https://github.com/blckshld/DVR-Magic/releases/latest) — `DVRMagic-Setup-<version>.exe`.
+- NVIDIA GPU: once the app is installed, it offers a **Download & Install CUDA Pack** button
+  (~1.2 GB, one time, pulled from the `cuda-pack-v1` release host) — it downloads, verifies
+  SHA-256, and installs automatically. To do it manually, grab the
+  [CUDA Pack](https://github.com/blckshld/DVR-Magic/releases/tag/cuda-pack-v1) and pick the zip
+  via the "Already have a .zip file? Choose it here…" button.
+- AMD / Intel GPUs: no pack needed — DirectML support ships inside the installer since 1.1.9.
 
-## Fitur
+## Features
 
-- **Deteksi & perbaikan frame rusak/dropout** — scan frame, tutup lubang dengan RIFE.
-- **Denoise** — `hqdn3d` (cepat) atau `atadenoise` (halus, default mode lain).
-- **Deinterlace** — `bwdif` untuk rekaman interlaced.
-- **Upscale** — RealESRGAN x2 (ONNX) bila ada modelnya, atau lanczos.
-- **Frame generation** — RIFE 4.7 (ONNX) untuk 60 fps dan menambal frame hilang.
-- **Stabilizer** — `vidstab` (preset Stabil).
-- **Pembersih streak / butir warna** — koreksi garis dan sparkle di langit.
-- **Encode GPU** — `h264_nvenc` / decode CUDA bila tersedia, fallback CPU.
-- **UI dua bahasa** — Indonesia / English.
-- **CLI** — bisa dijalankan dari batch atau skrip.
+- **Broken frame / dropout detection & repair** — scans frames and fills holes with RIFE.
+- **Denoise** — `hqdn3d` (fast) or `atadenoise` (smooth, default in other modes).
+- **Deinterlace** — `bwdif` for interlaced recordings.
+- **Upscale** — RealESRGAN x2 (ONNX) when the model is present, otherwise lanczos.
+- **Frame generation** — RIFE 4.7 (ONNX) for 60 fps and to patch missing frames.
+- **Stabilizer** — `vidstab` (Stabilized preset).
+- **Streak / color-speckle cleanup** — fixes banding and sparkle in the sky.
+- **GPU encode** — `h264_nvenc` / CUDA decode when available, CPU fallback.
+- **Bilingual UI** — Indonesian / English.
+- **CLI** — scriptable from batch files or custom tooling.
 
-## Empat mode (preset)
+## Four modes (presets)
 
-| Mode UI (ID / EN) | CLI | Isi |
+| UI mode (ID / EN) | CLI | What it does |
 |---|---|---|
-| Cepat / Fast | `--preset cepat` | denoise ringan, fps asli |
-| Seimbang / Balanced | `--preset seimbang` | `atadenoise`, upscale 720p, penajam ringan |
+| Cepat / Fast | `--preset cepat` | light denoise, native fps |
+| Seimbang / Balanced | `--preset seimbang` | `atadenoise`, upscale to 720p, light sharpening |
 | Maksimal / Ultra | `--preset maksimal` | atadenoise, 960p, RIFE 60 fps, SR, streak/sparkle |
-| Stabil / Ultra Stabilized | `--preset stabil` | Maksimal + stabilizer kamera |
+| Stabil / Ultra Stabilized | `--preset stabil` | Ultra + camera stabilizer |
 
-## Pakai (CLI)
+## CLI usage
 
 ```bat
-DVRMagic.exe --cli "D:\rekaman\ANALOG_0002.MP4" --preset maksimal -o "D:\keluaran.mp4"
+DVRMagic.exe --cli "D:\footage\ANALOG_0002.MP4" --preset maksimal -o "D:\output.mp4"
 ```
 
-Argumen lengkap:
+Full argument list:
 
 ```
---cli                     jalankan tanpa GUI
+--cli                     run without the GUI
 --preset {cepat,seimbang,maksimal,stabil}     default: maksimal
 --enc auto|gpu|cpu        encoder (default auto)
---hwdec auto|off          decode hardware (default auto)
---pipe auto|yuv420p|rgb24 jalur frame ke ffmpeg
+--hwdec auto|off          hardware decoding (default auto)
+--pipe auto|yuv420p|rgb24 frame path to ffmpeg
 --rife-at auto|target|source
---cas-at post|pre         posisi penajam CAS
+--cas-at post|pre         CAS sharpening position
 --repair / --no-sr / --no-streak / --no-sparkle / --stab
---cut <nilai>             ambang deteksi shot (default 0.38)
---experimental-osd        pembersih OSD (eksperimental)
+--cut <value>             shot detection threshold (default 0.38)
+--experimental-osd        OSD remover (experimental)
 --lang id|en
 -o <output.mp4>
 ```
 
-## Syarat
+## Requirements
 
 - Windows 10/11 x64.
-- GPU NVIDIA (CUDA + NVENC) sangat disarankan. Tanpa GPU tetap jalan di CPU, jauh lebih lambat.
-- Pengguna akhir **tidak perlu Python** kalau pakai installer (`DVRMagic-Setup-*.exe`).
+- An NVIDIA GPU (CUDA + NVENC) is strongly recommended. Without one it still runs on CPU, just much slower.
+- End users **do not need Python** when using the installer (`DVRMagic-Setup-*.exe`).
 
-## Struktur folder
+## Repository layout
 
 ```
-win_run.py        aplikasi utama (GUI + CLI + pipeline)
-dvr_core.py       inti: scan frame, susun filter ffmpeg, audio
-gpu_rife.py       frame generation RIFE via onnxruntime
-rife_arch.py      arsitektur RIFE (untuk ekspor ONNX)
-sr.py             super-resolution RealESRGAN (ONNX)
-enhance.py        perbaikan streak & pembersih butir warna
-osd.py            pembersih OSD (eksperimental)
-chroma_fix.py     koreksi chroma
-cuda_pack.py      paket DLL CUDA/cuDNN
-gpu_env.py        pemasangan DLL GPU
-bahasa.py         teks UI Indonesia / English
-donasi.py         dialog donasi
-launcher.py       peluncur
-build/            resep PyInstaller (.spec), Inno Setup (.iss), skrip build
-docs/             BACA.txt, BACA-INI.txt
+win_run.py        main app (GUI + CLI + pipeline)
+dvr_core.py       core: frame scan, ffmpeg filter graph, audio
+gpu_rife.py       RIFE frame generation via onnxruntime
+rife_arch.py      RIFE architecture (for ONNX export)
+sr.py             RealESRGAN super-resolution (ONNX)
+enhance.py        streak repair & color-speckle cleanup
+osd.py            OSD remover (experimental)
+chroma_fix.py     chroma correction
+cuda_pack.py      CUDA/cuDNN DLL pack
+gpu_env.py        GPU DLL installation
+bahasa.py         Indonesian / English UI strings
+donasi.py         donation dialog
+launcher.py       launcher
+build/            PyInstaller recipe (.spec), Inno Setup (.iss), build scripts
+docs/             BACA.txt, BACA-INI.txt, BUILD.md, MODEL.md
 ```
 
-Model (`ckpts/`) dan ffmpeg **tidak disimpan di repo** (ukuran besar). Lihat
-`docs/MODEL.md` untuk cara menyiapkannya.
+Models (`ckpts/`) and ffmpeg are **not stored in this repo** (too large). See
+`docs/MODEL.md` for how to set them up.
 
-## Build dari sumber
+## Build from source
 
-Ringkas — detail angka ada di `docs/BUILD.md`:
+Short version — exact numbers live in `docs/BUILD.md`:
 
 ```
 py -3.14 -m venv .build
 .build\Scripts\pip install numpy pyinstaller onnxruntime-gpu sv-ttk
 .build\Scripts\pyinstaller --noconfirm build\DVRMagicPortable.spec
-# salin folder ffmpeg ke dist\DVRMagic\ffmpeg (wajib)
+# copy the ffmpeg folder into dist\DVRMagic\ffmpeg (required)
 python build\build_installer.py
 ```
 
-## Donasi
+## Donations
 
-Aplikasi ini gratis. Donasi sukarela lewat tautan di menu Tentang (Saweria / PayPal).
+This app is free. Optional donations via the links in the About menu (Saweria / PayPal).
 
 Made by [@masteguhaja](https://www.youtube.com/@masteguhaja).
 
-## Lisensi
+## License
 
-MIT — lihat `LICENSE`.
+MIT — see `LICENSE`.
