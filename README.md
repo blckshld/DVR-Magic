@@ -10,8 +10,10 @@ Dibuat untuk rekaman analog yang buram, bergaris, ada dropout, atau goyang.
 
 - Windows 10 1903+ / Windows 11, 64-bit.
 - [Rilis terbaru](https://github.com/blckshld/DVR-Magic/releases/latest) — `DVRMagic-Setup-<versi>.exe`.
-- GPU NVIDIA: setelah aplikasi terpasang, unduh [CUDA Pack](https://github.com/blckshld/DVR-Magic/releases/tag/cuda-pack-v1)
-  lalu pilih berkas zip lewat tombol yang muncul di aplikasi setelah peringatan GPU.
+- GPU NVIDIA: setelah aplikasi terpasang, aplikasi menawarkan tombol **Unduh & Pasang CUDA Pack**
+  (~1,2 GB, sekali saja, dari host rilis `cuda-pack-v1`) — unduh, verifikasi SHA-256, dan pasang
+  otomatis. Kalau mau manual, unduh [CUDA Pack](https://github.com/blckshld/DVR-Magic/releases/tag/cuda-pack-v1)
+  lalu pilih berkas zip lewat tombol "Sudah punya file .zip? Pilih di sini…".
 - GPU AMD / Intel: tidak perlu pack — dukungan DirectML sudah ada di dalam installer sejak 1.1.9.
 
 ## Fitur

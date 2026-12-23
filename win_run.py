@@ -27,7 +27,7 @@ except Exception:          # noqa: BLE001
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPDIR = HERE
-APP_VERSION = "1.1.9"          # samakan dengan #define Versi di build/dvrmagic.iss
+APP_VERSION = "1.1.10"          # samakan dengan #define Versi di build/dvrmagic.iss
 _BACKEND_HONEST = {}            # memo hasil backend_honest()
 _STATUS_MEMO = {}              # memo cuda_pack.status_gpu()
 CHANNEL_URL = "https://www.youtube.com/@masteguhaja"
@@ -1400,8 +1400,11 @@ def run_gui():
 
     btn_cuda = tk.Label(foot, cursor="hand2", bg=BG, fg="#FBBF24",
                         font=("Segoe UI", 9, "bold"))
-    btn_cuda.bind("<Button-1>", lambda _e: pasang_cuda_pack())
-    # grid() dipanggil nanti lewat _cuda_tombol() hanya kalau CUDA perlu dipasang
+    btn_cuda.bind("<Button-1>", lambda _e: klik_cuda())
+    # grid() dipanggil nanti lewat peringatkan_cuda() hanya kalau CUDA perlu dipasang
+    btn_cuda_file = tk.Label(foot, cursor="hand2", bg=BG, fg="#38BDF8",
+                             font=("Segoe UI", 9, "bold"))
+    btn_cuda_file.bind("<Button-1>", lambda _e: pasang_cuda_pack())
 
     def _pv_label_waktu(*_a):
         """Tampilkan posisi awal preview sebagai mm:ss."""
@@ -1447,13 +1450,17 @@ def run_gui():
         btn_about.configure(text=t("about"))
         btn_lang.configure(text=t("language"))
         link.configure(text=t("follow_me") + "  @masteguhaja")
-        btn_cuda.configure(text=t("cuda_install_btn"))
+        btn_cuda.configure(text=t("cuda_dl_btn"))
+        btn_cuda_file.configure(text=t("cuda_file_btn"))
         _render_desc()
         _render_output()
         _render_status()
         if var_warn.get():
-            var_warn.set(t("no_gpu_warn") % (state.get("backend", "?"),
-                                             state.get("enc", "?")))
+            if warn_state["cuda"] is not None:
+                var_warn.set(_pesan_cuda(warn_state["cuda"]))
+            elif not _cuda_job["jalan"]:
+                var_warn.set(t("no_gpu_warn") % (state.get("backend", "?"),
+                                                 state.get("enc", "?")))
         if about_win["top"] is not None:          # jendela About ikut bahasa baru
             buka_about()
 
@@ -1757,6 +1764,7 @@ def run_gui():
 
     def perbarui_status_cuda(st):
         """CUDA aktif: cukup catat di footer, tidak perlu dialog."""
+        warn_state["cuda"] = None
         var_warn.set("")
         log("%s · %s" % (t("cuda_status_ok"), st.get("nama_gpu") or "NVIDIA"))
 
@@ -1765,27 +1773,41 @@ def run_gui():
         var_warn.set(t("dml_status_ok"))
         log("%s · %s" % (t("dml_status_ok"), st.get("nama_gpu") or "GPU"))
 
+    def _pesan_cuda(st):
+        nama = st.get("nama_gpu") or "?"
+        if st.get("ada_gpu_nvidia") and (st.get("dll_hilang") or []):
+            return t("cuda_warn_missing") % nama
+        if st.get("ada_gpu_nvidia"):
+            return t("cuda_warn_failed") % (nama, (st.get("pesan") or "")[:200])
+        return t("cuda_warn_nogpu") % nama
+
     def peringatkan_cuda(st):
         """CUDA tidak aktif. Tampilkan alasan SEBENARNYA, bukan diam-diam CPU."""
         ada = st.get("ada_gpu_nvidia")
-        nama = st.get("nama_gpu") or "?"
-        missing = st.get("dll_hilang") or []
-        if ada and missing:
-            pesan = t("cuda_warn_missing") % nama
-        elif ada:
-            pesan = t("cuda_warn_failed") % (nama, (st.get("pesan") or "")[:200])
-        else:
-            pesan = t("cuda_warn_nogpu") % nama
+        warn_state["cuda"] = st
+        pesan = _pesan_cuda(st)
         var_warn.set(pesan)
         log("%s: %s" % (t("cuda_warn_t"), pesan.replace("\n", " ")))
         if ada:
             try:
+                _cuda_tombol_ok()
                 btn_cuda.grid(row=5, column=1, sticky="e", pady=(2, 0))
+                btn_cuda_file.grid(row=6, column=1, sticky="e", pady=(1, 0))
             except Exception:                                # noqa: BLE001
                 pass
             messagebox.showwarning(t("cuda_warn_t"), pesan)
 
+    _cuda_job = {"jalan": False, "batal": None}
+    warn_state = {"cuda": None}      # status terakhir dari peringatkan_cuda()
+
+    def _cuda_tombol_ok():
+        try:
+            btn_cuda.configure(text=t("cuda_dl_btn"), fg="#FBBF24")
+        except Exception:                                    # noqa: BLE001
+            pass
+
     def pasang_cuda_pack():
+        """Pasang CUDA Pack dari file .zip yang sudah diunduh manual."""
         if cuda_pack is None:
             return
         f = filedialog.askopenfilename(
@@ -1800,6 +1822,70 @@ def run_gui():
             log("%s: %s" % (t("cuda_install_ok").split("\n")[0], info))
         else:
             messagebox.showerror(t("cuda_install_fail"), str(info)[:400])
+
+    def _cuda_progres(sudah, total):
+        """Callback dari thread unduhan: teks progres di label peringatan."""
+        mb = sudah / 1048576.0
+        if total:
+            teks = t("cuda_dl_progress") % (int(sudah * 100 // total),
+                                            "%.0f" % mb,
+                                            "%.0f" % (total / 1048576.0))
+        else:
+            teks = t("cuda_dl_bytes") % ("%.0f" % mb)
+        ui(var_warn.set, teks)
+
+    def _cuda_selesai(ok, info):
+        _cuda_job["jalan"] = False
+        _cuda_job["batal"] = None
+        _cuda_tombol_ok()
+        teks = str(info)
+        judul = t("cuda_install_ok").split("\n")[0]
+        if os.environ.get("DVR_UILOG"):
+            log(("CUDA_PACK_OK " if ok else "CUDA_PACK_FAIL ") + teks)
+        if ok:
+            warn_state["cuda"] = None
+            var_warn.set("")
+            log("%s %s" % (judul, teks))
+            messagebox.showinfo(judul, t("cuda_install_ok") % teks)
+        elif teks.strip() == "dibatalkan":
+            var_warn.set(t("cuda_dl_batal"))
+            log(t("cuda_dl_batal"))
+        else:
+            var_warn.set(t("cuda_dl_fail_warn"))
+            log("%s: %s" % (t("cuda_install_fail"), teks))
+            messagebox.showerror(t("cuda_install_fail"), teks[:400])
+
+    def unduh_cuda_pack():
+        """Tombol kuning: unduh CUDA Pack dari GitHub (progres) lalu pasang."""
+        if cuda_pack is None or _cuda_job["jalan"]:
+            return
+        _cuda_job["jalan"] = True
+        batal = threading.Event()
+        _cuda_job["batal"] = batal
+        try:
+            btn_cuda.configure(text=t("cuda_dl_btn_run"), fg="#7DD3FC")
+        except Exception:                                    # noqa: BLE001
+            pass
+        var_warn.set(t("cuda_dl_mulai"))
+        log(t("cuda_dl_mulai"))
+
+        def kerja():
+            try:
+                ok, info = cuda_pack.unduh_dan_pasang(progres=_cuda_progres, batal=batal)
+            except Exception as e:                           # noqa: BLE001
+                ok, info = False, str(e)[:300]
+            ui(_cuda_selesai, ok, info)
+
+        threading.Thread(target=kerja, daemon=True).start()
+
+    def klik_cuda():
+        """Klik tombol kuning: mulai unduh, atau batalkan kalau sedang jalan."""
+        if _cuda_job["jalan"]:
+            ev = _cuda_job["batal"]
+            if ev is not None:
+                ev.set()
+            return
+        unduh_cuda_pack()
 
     def detect():
         try:
@@ -1853,6 +1939,8 @@ def run_gui():
     root.after(60, drain)
     threading.Thread(target=detect, daemon=True).start()
 
+    if os.environ.get("DVR_AUTOCUDA"):     # kait uji: langsung unduh CUDA Pack
+        root.after(3000, unduh_cuda_pack)
     if os.environ.get("DVR_OPEN_ABOUT"):    # kait uji/screenshot
         root.after(2500, buka_about)
     if os.environ.get("DVR_AUTOPREVIEW"):   # kait uji/screenshot preview

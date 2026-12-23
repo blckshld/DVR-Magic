@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 import zipfile
 
 CUDA_DLLS = (
@@ -30,6 +31,10 @@ CUDA_DLLS = (
 # Kosong = aplikasi hanya menerima pemasangan dari file .zip lokal.
 CUDA_PACK_URL = ("https://github.com/blckshld/DVR-Magic/releases/download/"
                  "cuda-pack-v1/DVRMagic-CUDA-Pack-cu12-cudnn9.zip")
+CUDA_PACK_SHA_URL = CUDA_PACK_URL + ".sha256" if CUDA_PACK_URL else ""
+# sha256 arsip cuda-pack-v1. Tag itu statis (isi tidak pernah berubah), jadi
+# konstanta ini dipakai kalau sidecar .sha256 tidak bisa diambil dari server.
+CUDA_PACK_SHA256 = "baade1f373cd930a0998f27bc5642997c6319e4f57e0b7facb362316a4378f9c"
 
 _HANDLE = []
 
@@ -189,6 +194,105 @@ def status_gpu():
         "folder_cuda": folder_cuda_aktif(),
         "pack_url": CUDA_PACK_URL,
     }
+
+
+def _sha_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def sha_harapan(timeout=20):
+    """sha256 yang diharapkan untuk CUDA Pack: sidecar server, jatuh ke konstanta."""
+    if CUDA_PACK_SHA_URL:
+        try:
+            req = urllib.request.Request(CUDA_PACK_SHA_URL,
+                                         headers={"User-Agent": "DVRMagic-CudaPack"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                kata = r.read(256).decode("utf-8", "replace").split()
+            if kata and len(kata[0]) == 64:
+                return kata[0].lower()
+        except Exception:  # noqa: BLE001
+            pass
+    return CUDA_PACK_SHA256
+
+
+def unduh_pack(tujuan=None, progres=None, batal=None, timeout=30):
+    """Unduh CUDA Pack dari CUDA_PACK_URL lalu verifikasi SHA-256.
+
+    progres(sudah_byte, total_byte) dipanggil tiap ±1 MB (total 0 kalau server
+    tidak mengirim Content-Length). batal = threading.Event untuk menghentikan.
+    Return (ok, path_zip | pesan_gagal).
+    """
+    if not CUDA_PACK_URL:
+        return False, "CUDA_PACK_URL kosong; pasang dari file .zip lokal"
+    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
+    folder = os.path.join(base, "DVRMagic", "unduhan")
+    os.makedirs(folder, exist_ok=True)
+    tujuan = tujuan or os.path.join(folder, os.path.basename(CUDA_PACK_URL))
+    part = tujuan + ".part"
+    harap = sha_harapan()
+    try:
+        req = urllib.request.Request(CUDA_PACK_URL,
+                                     headers={"User-Agent": "DVRMagic-CudaPack"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            total = int(r.headers.get("Content-Length") or 0)
+            sudah = 0
+            with open(part, "wb") as f:
+                while True:
+                    if batal is not None and batal.is_set():
+                        f.close()
+                        os.remove(part)
+                        return False, "dibatalkan"
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    f.write(b)
+                    sudah += len(b)
+                    if progres:
+                        progres(sudah, total)
+    except Exception as e:  # noqa: BLE001
+        try:
+            if os.path.exists(part):
+                os.remove(part)
+        except OSError:
+            pass
+        return False, "gagal mengunduh: %s" % str(e)[:200]
+
+    if total and sudah != total:
+        os.remove(part)
+        return False, "unduhan terputus: %d dari %d byte" % (sudah, total)
+
+    dapat = _sha_file(part)
+    if dapat.lower() != harap.lower():
+        os.remove(part)
+        return False, "SHA-256 tidak cocok (%s… vs %s…)" % (dapat[:16], harap[:16])
+
+    os.replace(part, tujuan)
+    try:
+        with open(tujuan + ".sha256", "w", encoding="utf-8") as fp:
+            fp.write("%s  %s\n" % (harap, os.path.basename(tujuan)))
+    except OSError:
+        pass
+    return True, tujuan
+
+
+def unduh_dan_pasang(progres=None, batal=None):
+    """Unduh → verifikasi SHA-256 → ekstrak. Zip dihapus setelah berhasil."""
+    ok, hasil = unduh_pack(progres=progres, batal=batal)
+    if not ok:
+        return False, hasil
+    ok, info = pasang_pack(hasil)
+    if ok:
+        try:
+            os.remove(hasil)
+            if os.path.exists(hasil + ".sha256"):
+                os.remove(hasil + ".sha256")
+        except OSError:
+            pass
+    return ok, info
 
 
 def verifikasi_sha256(path, sha_path):

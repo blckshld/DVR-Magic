@@ -38,7 +38,7 @@ Salin `build\DVRMagicPortable.spec`, `build\dvrmagic.iss`, `build\build_installe
 1. Naikkan versi (kalau rilis baru) di `build\dvrmagic.iss`:
 
    ```
-   #define Versi "1.1.9"
+   #define Versi "1.1.10"
    ```
 
 2. Jalankan PyInstaller:
@@ -56,7 +56,7 @@ Salin `build\DVRMagicPortable.spec`, `build\dvrmagic.iss`, `build\build_installe
        --distpath D:\dvr-magic\_build\dist ^
        --workpath D:\dvr-magic\_build\work ^
        D:\dvr-magic\_build\DVRMagicPortable.spec 1> build.log 2> build.err
-   echo EXIT=%ERRORLEVEL%>> build.log
+   if errorlevel 1 (echo EXIT=1>> build.log) else (echo EXIT=0>> build.log)
    ```
 
    Selesai ditandai `EXIT=0` di `build.log`.
@@ -67,25 +67,44 @@ Salin `build\DVRMagicPortable.spec`, `build\dvrmagic.iss`, `build\build_installe
    Copy-Item -Recurse -Force D:\dvr-magic\ffmpeg D:\dvr-magic\_build\dist\DVRMagic\ffmpeg
    ```
 
-4. Bikin installer:
+4. **Salin `ort_dml`** (paket `onnxruntime-directml`, 629 berkas, untuk GPU AMD/Intel).
+   `pip install onnxruntime-gpu` di mesin build tidak memuatnya, jadi ambil paketnya sekali:
 
    ```bat
-   C:\Python314\python.exe D:\dvr-magic\app\build_installer.py
+   C:\Python314\python.exe -m pip download --no-deps onnxruntime-directml==1.24.4 -d D:\dvr-magic\_build\ort_dml_dl
+   C:\Python314\python.exe -m pip install --no-deps --target D:\dvr-magic\_build\ort_dml onnxruntime-directml==1.24.4
+   ```
+
+   Lalu tiap kali build:
+
+   ```powershell
+   Copy-Item -Recurse -Force D:\dvr-magic\_build\ort_dml D:\dvr-magic\_build\dist\DVRMagic\ort_dml
+   ```
+
+   Tanpa langkah ini installer tetap jalan di NVIDIA tetapi pengguna AMD/Intel tidak
+   dapat DirectML. Cek: `Test-Path ...\dist\DVRMagic\ort_dml\onnxruntime\capi\DirectML.dll`.
+
+5. Bikin installer (jalankan `build_installer.py` DARI folder `_build`, karena script
+   mencari `dvrmagic.iss` di folder tempat ia berada):
+
+   ```bat
+   copy D:\dvr-magic\app\build_installer.py D:\dvr-magic\_build\build_installer.py
+   C:\Python314\python.exe D:\dvr-magic\_build\build_installer.py
    ```
 
    Script ini memanggil `ISCC.exe`, hanya menghapus `DVRMagic-Setup-<versi>.exe`
    milik versi yang sedang dibangun, dan mempertahankan rilis lama.
 
-   Hasil: `D:\dvr-magic\_build\installer\DVRMagic-Setup-1.1.9.exe`.
+   Hasil: `D:\dvr-magic\_build\installer\DVRMagic-Setup-1.1.10.exe`.
 
 5. Uji installer di PC lain (atau VM) sebelum dibagikan:
 
    ```bat
-   DVRMagic-Setup-1.1.9.exe /VERYSILENT
+   DVRMagic-Setup-1.1.10.exe /VERYSILENT
    ```
 
    Cek registry `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\*`
-   → `DisplayVersion` = 1.1.9.
+   → `DisplayVersion` = 1.1.10.
 
 ## Jebakan yang sudah kena
 

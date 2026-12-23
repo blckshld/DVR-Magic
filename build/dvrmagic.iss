@@ -3,7 +3,7 @@
 ; Penerima tidak perlu Python: semuanya sudah di dalam.
 
 #define NamaApp "DVR Magic"
-#define Versi "1.1.9"
+#define Versi "1.1.10"
 #define Penerbit "masteguhaja"
 #define FolderSumber "dist\DVRMagic"
 

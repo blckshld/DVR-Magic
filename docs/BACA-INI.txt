@@ -1,4 +1,4 @@
-DVR Magic 1.1.9  —  Baca / Read
+DVR Magic 1.1.10  —  Baca / Read
 ================================
 
 BAHASA INDONESIA
@@ -21,7 +21,8 @@ Penjelasan tiap mode ada di tombol "Tentang". Bahasa diganti lewat tautan
 
 GPU
 Mode Ultra dan Ultra Stabilized perlu GPU untuk membuat frame tambahan.
-NVIDIA : otomatis lewat CUDA (CUDA Pack terpisah, kalau perlu).
+NVIDIA : otomatis lewat CUDA. Kalau DLL CUDA belum ada, aplikasi menawarkan
+          tombol "Unduh & Pasang CUDA Pack" (sekali unduh ~1,2 GB, butuh internet).
 AMD / Intel (termasuk Arc) : otomatis lewat DirectML, sudah termasuk di installer.
 Tanpa GPU sama sekali : pakai Fast atau Balanced.
 
