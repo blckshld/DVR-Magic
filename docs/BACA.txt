@@ -1,0 +1,48 @@
+DVR Magic (Windows)
+
+Cara pakai
+1. Dobel klik "DVRMagic.exe" (kalau SmartScreen menolak, pakai "jalankan.bat").
+2. Isi kolom Input DVR dengan file rekaman (.avi/.mp4/.mov/.mkv/.ts), atau klik Browse…
+   Di bawah kolom langsung tampil nama file hasil.
+3. Pilih Render Preset (urutan dari paling berat):
+   - Ultra Stabilized : upscale 960p + RIFE 60 fps + stabilization (paling berat, ~2x Ultra)
+   - Ultra            : upscale 960p + RIFE 60 fps, tanpa stabilization
+   - Balanced         : upscale 720p, fps asli, tanpa RIFE
+   - Fast             : light denoise saja, fps asli
+   RIFE 4.7 = tahap frame generation di GPU: memperkirakan gerakan antar dua
+   frame lalu membuat frame di antaranya, dipakai untuk mencapai 60 fps dan
+   menambal frame yang drop. Tanpa GPU CUDA, tahap ini dilewati.
+4. Klik Start Render. Tombol Stop menghentikan proses kapan saja; hasil setengah
+   jadi ikut dibuang.
+5. Kalau PC-nya tidak punya GPU NVIDIA, muncul peringatan kuning di bawah Render
+   Preset dan dua preset Ultra otomatis non-aktif (tetap bisa jalan di CPU, lambat).
+6. Hasil disimpan sebelah file asli, nama "<file>_enhanced.mp4". Kalau nama itu
+   sudah ada jadi "<file>_enhanced_1.mp4", "_2", dan seterusnya — file lama
+   tidak pernah tertimpa.
+
+Status di kanan progress bar
+   Idle                              belum jalan
+   Processing: 45% (38.2 fps) | ETA 01:12   sedang render
+   Completed / Cancelled / Failed     hasil akhir
+
+Isi folder
+  ffmpeg\bin\ffmpeg.exe, ffprobe.exe    mesin pemroses gambar
+  app\win_run.py                          aplikasi (GUI) + pipeline
+  app\dvr_core.py                         analisa, perbaikan dropout, susunan filter
+  app\gpu_rife.py + app\rife_arch.py      frame generation (RIFE 4.7)
+  app\ckpts\rife49.pth                    bobot PyTorch (jalur utama)
+  app\ckpts\rife49_*.onnx                 model cadangan jalur ONNX
+
+Syarat di PC ini (sudah terpasang)
+  Python 3.14 di C:\Python314, onnxruntime-gpu, PyTorch CUDA, numpy, sv-ttk
+  GPU NVIDIA (CUDA) untuk encoder NVENC dan frame generation.
+  Mau paksa jalur ONNX: set DVR_RIFE_BACKEND=onnx sebelum menjalankan app.
+
+Catatan
+  - Tahap perbaikan per-frame (RealESRGAN + streak + butir) yang paling makan
+    waktu: ~150 ms/frame. RIFE-nya sendiri cuma 2-4 s untuk 120 frame.
+  - Rekaman 60 fps (mis. Goggles 3) tidak lewat RIFE, jadi render ~1,3x durasi
+    klip, tapi upscale-nya lanczos bukan RealESRGAN.
+  - Rekaman 30 fps yang butuh RIFE: ~13x durasi klip.
+  - Tanpa internet tetap jalan. Tidak ada data yang dikirim keluar.
+  - Rekaman asli tidak pernah diubah atau dihapus.

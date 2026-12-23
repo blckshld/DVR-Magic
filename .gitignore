@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.build/
+build/work/
+
+# Hasil build
+dist/
+*.spec.bak
+*.log
+*.err
+
+# Model & biner (lihat docs/MODEL.md)
+ckpts/
+ff/
+ff.zip
+rife49.pth
+*.onnx
+ffmpeg/
+*.exe
+
+# Rekaman uji / gambar uji
+*.mp4
+*.avi
+*.mkv
+*.ts
+*.png
+*.jpg
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

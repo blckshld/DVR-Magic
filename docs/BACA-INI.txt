@@ -1,0 +1,59 @@
+DVR Magic 1.1.9  —  Baca / Read
+================================
+
+BAHASA INDONESIA
+----------------
+
+Membersihkan rekaman DVR / goggles FPV: buram, bergaris, noise, dan goyang.
+
+Cara pakai
+1. Klik "Pilih..." lalu arahkan ke file rekaman (.mp4 / .avi / .ts / .mkv).
+2. Pilih mode:
+   - Fast      : bersihkan noise saja, fps tetap, paling cepat (tidak butuh GPU).
+   - Balanced  : naik ke 720p, fps tetap.
+   - Ultra     : naik ke 960p, fps jadi 60, paling tajam.
+   - Ultra Stabilized : seperti Ultra, tapi getaran kamera dihilangkan.
+3. Klik "Mulai Render". Hasil ditulis di folder yang sama dengan file aslinya,
+   dengan akhiran _magic (tidak pernah menimpa file asli).
+
+Penjelasan tiap mode ada di tombol "Tentang". Bahasa diganti lewat tautan
+"Bahasa" di jendela utama.
+
+GPU
+Mode Ultra dan Ultra Stabilized perlu GPU untuk membuat frame tambahan.
+NVIDIA : otomatis lewat CUDA (CUDA Pack terpisah, kalau perlu).
+AMD / Intel (termasuk Arc) : otomatis lewat DirectML, sudah termasuk di installer.
+Tanpa GPU sama sekali : pakai Fast atau Balanced.
+
+Dibuat oleh masteguhaja (YouTube @masteguhaja). Aplikasi ini gratis.
+Donasi sukarela: Saweria (Indonesia), transfer BCA 6930264839
+a.n. Teguh Samodra G, atau PayPal (luar negeri) - tautannya di menu Tentang.
+
+
+ENGLISH
+-------
+
+Cleans blurry, streaky, noisy and shaky FPV DVR / goggles recordings.
+
+How to use
+1. Click "Pilih..." (Browse) and pick your recording (.mp4 / .avi / .ts / .mkv).
+2. Pick a mode:
+   - Fast      : noise reduction only, keeps frame rate, fastest (no GPU).
+   - Balanced  : upscales to 720p, keeps frame rate.
+   - Ultra     : upscales to 960p, 60 fps, sharpest.
+   - Ultra Stabilized : like Ultra, plus camera shake removal.
+3. Click "Mulai Render" (Start). Output goes to the same folder as the source
+   with a _magic suffix (the original file is never overwritten).
+
+Click "Tentang" (About) for a description of each mode. Use the "Bahasa"
+(Language) link on the main window to switch language.
+
+GPU
+Ultra and Ultra Stabilized need a GPU to generate extra frames.
+NVIDIA : automatically via CUDA (separate CUDA Pack, if needed).
+AMD / Intel (including Arc) : automatically via DirectML, bundled in the installer.
+No GPU at all : use Fast or Balanced.
+
+Made by @masteguhaja. This app is free.
+Voluntary donations: Saweria (Indonesia) or PayPal (international) -
+links are in the About window.
